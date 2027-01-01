@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "JobWork": {
+      "title": "Job Work Entry",
+      "description": "A single row from the Daily Job Work Report tracking production, material, machine, weight, and dispatch status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this job report record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Job date formatted as DD-MM-YY.",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Operator or client name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partyName": {
+          "type": "string",
+          "description": "Optional party name or batch label.",
+          "maxLength": 80
+        },
+        "material": {
+          "type": "string",
+          "description": "Material name such as grey, white tough, black tough, green, rubber black, or transparent.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Optional integer or decimal quantity of pieces, or null when blank."
+        },
+        "machine": {
+          "type": "string",
+          "description": "Machine identifier such as gtmax, xle, or x1.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "weight": {
+          "type": "number",
+          "description": "Optional job weight in grams (positive number once the part is ready, or null when not yet weighed)."
+        },
+        "dispatchDate": {
+          "type": "string",
+          "description": "Optional target job dispatch date formatted as DD-MM-YY, or empty string when not set.",
+          "maxLength": 8,
+          "pattern": "^([0-9]{2}-[0-9]{2}-[0-9]{2})?$"
+        },
+        "dispatch": {
+          "type": "string",
+          "description": "Dispatch status.",
+          "enum": ["done", "pending"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional internal job note.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "name",
+        "partyName",
+        "material",
+        "quantity",
+        "machine",
+        "weight",
+        "dispatch",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartyContact": {
+      "title": "Party Contact",
+      "description": "Address and phone directory entry for a party or client used on the Dispatch tab.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this party contact record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyName": {
+          "type": "string",
+          "description": "Party or client name matched against job entries.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone number for dispatch coordination.",
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional delivery address for dispatch.",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional delivery instructions or landmark.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the party contact was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the party contact was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "partyName",
+        "phone",
+        "address",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/jobs/{jobId}": {
+      "schema": {
+        "$ref": "#/entities/JobWork"
+      },
+      "description": "User-isolated daily job work report records owned strictly by userId."
+    },
+    "/users/{userId}/parties/{partyId}": {
+      "schema": {
+        "$ref": "#/entities/PartyContact"
+      },
+      "description": "User-isolated party contact directory storing delivery addresses and phone numbers."
+    }
+  }
+}

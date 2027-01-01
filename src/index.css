@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f6f7f8;
+    color: #18181b;
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: #0f1115;
+    color: #f4f4f5;
+    color-scheme: dark;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  html,
+  html.dark,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    color-scheme: light !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet-wrapper {
+    border: 1px solid #000000 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  table {
+    font-size: 11px !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th,
+  td {
+    border: 1px solid #3f3f46 !important;
+    padding: 4px 6px !important;
+    color: #000000 !important;
+    background: transparent !important;
+  }
+
+  .sheet-banner {
+    background-color: #ffd966 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-dispatch-labels > *:not(.dispatch-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-print-portal {
+    display: block !important;
+    page: dispatch-label;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-label-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6mm !important;
+    align-items: stretch !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-label-single-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8mm !important;
+    max-width: 165mm !important;
+    margin: 0 auto !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-label-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #18181b !important;
+  }
+}
+
+@page dispatch-label {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+.print-only,
+.dispatch-print-portal {
+  display: none;
+}
+

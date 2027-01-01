@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidDateString(val) {
+      return val is string
+        && val.size() == 8
+        && val.matches('^[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidDispatchDate(val) {
+      return val is string && (val == '' || isValidDateString(val));
+    }
+
+    function isValidQuantity(val) {
+      return val == null || ((val is int || val is float) && val >= 0 && val <= 1000000);
+    }
+
+    function isValidWeight(val) {
+      return val == null || ((val is int || val is float) && val > 0 && val <= 1000000);
+    }
+
+    function isValidJobWork(data, expectedOwnerId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'name', 'partyName', 'material',
+          'quantity', 'machine', 'weight', 'dispatch', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'name', 'partyName', 'material',
+          'quantity', 'machine', 'weight', 'dispatchDate', 'dispatch', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == expectedOwnerId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidDateString(data.date)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.partyName is string && data.partyName.size() <= 80
+        && data.material is string && data.material.size() >= 1 && data.material.size() <= 60
+        && isValidQuantity(data.quantity)
+        && data.machine is string && data.machine.size() >= 1 && data.machine.size() <= 40
+        && isValidWeight(data.weight)
+        && (!('dispatchDate' in data) || isValidDispatchDate(data.dispatchDate))
+        && data.dispatch is string && (data.dispatch == 'done' || data.dispatch == 'pending')
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/jobs/{jobId} {
+      // Single-document read enforces verified ownership and valid path IDs
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(jobId)
+        && existing().ownerId == request.auth.uid;
+
+      // List enforces verified ownership and resource.data owner match
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      // Create enforces verified ownership, path IDs, strict schema blueprint, and server timestamps
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(jobId)
+        && isValidJobWork(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update wraps entire block with isValidJobWork and uses action-based affectedKeys allowlists
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(jobId)
+        && isValidJobWork(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle dispatch status only
+          incoming().diff(existing()).affectedKeys().hasOnly(['dispatch', 'updatedAt'])
+          // Action: Full edit of mutable job fields
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'name', 'partyName', 'material', 'quantity',
+            'machine', 'weight', 'dispatchDate', 'dispatch', 'notes', 'updatedAt'
+          ])
+        );
+
+      // Delete enforces verified ownership and valid path IDs
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(jobId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidPartyContact(data, expectedOwnerId) {
+      return data.keys().hasAll([
+          'ownerId', 'partyName', 'phone', 'address', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'partyName', 'phone', 'address', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == expectedOwnerId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 80
+        && data.phone is string && data.phone.size() <= 30
+        && data.address is string && data.address.size() <= 300
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/parties/{partyId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(partyId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(partyId)
+        && isValidPartyContact(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(partyId)
+        && isValidPartyContact(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'partyName', 'phone', 'address', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(partyId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

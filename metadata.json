@@ -1,0 +1,6 @@
+{
+  "name": "Daily Job Work Report",
+  "description": "Month-wise workshop ledger for tracking daily job work entries, materials, machines, weights, quantities, and dispatch status with live filtering, summaries, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
