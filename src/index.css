@@ -82,6 +82,11 @@
     print-color-adjust: exact !important;
   }
 
+  body.printing-dispatch-labels {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.printing-dispatch-labels > *:not(.dispatch-print-portal) {
     display: none !important;
   }
@@ -90,26 +95,27 @@
     display: block !important;
     page: dispatch-label;
     width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     color: #000000 !important;
   }
 
-  body.printing-dispatch-labels .dispatch-label-single-stack {
+  body.printing-dispatch-labels .dispatch-print-page {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 10mm !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 8mm !important;
-    width: 100% !important;
-    max-width: 186mm !important;
-    margin: 0 auto !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    background: #ffffff !important;
   }
 
-  body.printing-dispatch-labels .dispatch-label-large-stack {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10mm !important;
-    width: 100% !important;
-    max-width: 190mm !important;
-    margin: 0 auto !important;
+  body.printing-dispatch-labels .dispatch-print-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
   }
 
   body.printing-dispatch-labels .dispatch-label-columns {
@@ -130,7 +136,13 @@
 
 @page dispatch-label {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 0;
+  @top-left { content: none; }
+  @top-center { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
 }
 
 .print-only,

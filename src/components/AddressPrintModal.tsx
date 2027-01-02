@@ -225,12 +225,30 @@ export function AddressPrintModal({
     setShowJobDetails(false);
   }, [open, labels]);
 
-  // Mark body while open so @media print isolates only the portal sheet
+  // Mark body while open and force @page margin: 0 so browsers suppress default date/title/URL headers and footers
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-dispatch-labels');
+    const styleEl = document.createElement('style');
+    styleEl.id = 'dispatch-print-page-reset';
+    styleEl.textContent = `
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 0 !important;
+          @top-left { content: none; }
+          @top-center { content: none; }
+          @top-right { content: none; }
+          @bottom-left { content: none; }
+          @bottom-center { content: none; }
+          @bottom-right { content: none; }
+        }
+      }
+    `;
+    document.head.appendChild(styleEl);
     return () => {
       document.body.classList.remove('printing-dispatch-labels');
+      styleEl.remove();
     };
   }, [open]);
 
@@ -527,18 +545,27 @@ export function AddressPrintModal({
       {/* Dedicated print-only portal so only these clean slips print */}
       {createPortal(
         <div className="dispatch-print-portal" aria-hidden="true">
-          <div className={sizeMode === 'large' ? 'dispatch-label-large-stack' : 'dispatch-label-single-stack'}>
-            {labels.map((item) => (
-              <LabelCard
-                key={`print-${item.id}`}
-                item={item}
-                sender={sender}
-                showJobDetails={showJobDetails}
-                sizeMode={sizeMode}
-                isMultiple={isMultiple}
-              />
-            ))}
-          </div>
+          {Array.from(
+            { length: Math.ceil(labels.length / (sizeMode === 'large' ? 1 : 2)) },
+            (_, pageIdx) => {
+              const perPage = sizeMode === 'large' ? 1 : 2;
+              const pageLabels = labels.slice(pageIdx * perPage, pageIdx * perPage + perPage);
+              return (
+                <div key={`print-page-${pageIdx}`} className="dispatch-print-page">
+                  {pageLabels.map((item) => (
+                    <LabelCard
+                      key={`print-${item.id}`}
+                      item={item}
+                      sender={sender}
+                      showJobDetails={showJobDetails}
+                      sizeMode={sizeMode}
+                      isMultiple={isMultiple}
+                    />
+                  ))}
+                </div>
+              );
+            }
+          )}
         </div>,
         document.body
       )}
