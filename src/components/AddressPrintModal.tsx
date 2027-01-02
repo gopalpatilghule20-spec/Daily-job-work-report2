@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, Printer, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Printer, RotateCcw, X } from 'lucide-react';
 import {
   AddressLabelItem,
-  hasPrintableSender,
+  DEFAULT_SENDER,
   loadSenderInfo,
   saveSenderInfo,
   SenderInfo,
 } from '../utils/dispatchPrint';
 import { formatWeight } from '../utils/jobLogic';
 
-type LabelSizeMode = 'compact' | 'large';
+type LabelSizeMode = 'standard' | 'large';
 
 interface AddressPrintModalProps {
   open: boolean;
@@ -24,120 +24,182 @@ function LabelCard({
   sender,
   showJobDetails,
   sizeMode,
-  isGrid,
+  isMultiple,
 }: {
   item: AddressLabelItem;
   sender: SenderInfo;
   showJobDetails: boolean;
   sizeMode: LabelSizeMode;
-  isGrid: boolean;
+  isMultiple: boolean;
 }) {
-  const hasJobMeta = Boolean(
-    item.jobDate || item.dispatchDate || item.material || item.machine || item.quantity !== undefined || item.weight !== undefined
-  );
-  const showSender = hasPrintableSender(sender);
   const isLarge = sizeMode === 'large';
+  const noteLines = sender.note
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const hasJobMeta = Boolean(
+    item.material ||
+      item.machine ||
+      (item.quantity !== null && item.quantity !== undefined) ||
+      (item.weight !== null && item.weight !== undefined)
+  );
 
   return (
     <article
       className={`dispatch-label-card bg-white text-zinc-950 ${
-        isGrid ? 'border border-dashed border-zinc-500' : 'border-2 border-zinc-900'
-      } ${isLarge ? 'p-6 sm:p-7' : 'p-4 sm:p-5'} flex flex-col justify-between gap-4`}
+        isMultiple
+          ? 'border border-dashed border-zinc-400'
+          : 'border border-zinc-400'
+      } ${isLarge ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}`}
     >
-      <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-300 pb-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-              To
+      {/* Top 2-column FROM | TO grid */}
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isLarge ? 'gap-4' : 'gap-3'} items-stretch dispatch-label-columns`}>
+        {/* Fixed FROM box */}
+        <section className="rounded-md border border-zinc-800 px-3.5 py-3 flex flex-col">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-700 border-b border-zinc-400 pb-1.5 mb-2.5">
+            FROM:
+          </p>
+
+          <div className={`${isLarge ? 'space-y-2 text-[13px]' : 'space-y-1.5 text-[12px]'} leading-snug`}>
+            {sender.name && (
+              <h3
+                className={`font-semibold text-zinc-950 leading-snug break-words ${
+                  isLarge ? 'text-[16px]' : 'text-[14.5px]'
+                }`}
+              >
+                {sender.name}
+              </h3>
+            )}
+
+            {sender.address && (
+              <p className="whitespace-pre-line text-zinc-900 uppercase tracking-[0.01em] break-words">
+                {sender.address}
+              </p>
+            )}
+
+            {(sender.phone || sender.email || sender.website) && (
+              <div className="pt-1.5 space-y-0.5 text-zinc-900">
+                {sender.phone && (
+                  <p className="tabular-nums">
+                    <span className="font-medium">Mob:</span>{' '}
+                    <span className="font-semibold">{sender.phone}</span>
+                  </p>
+                )}
+                {sender.email && (
+                  <p className="break-all">
+                    <span className="font-medium">Email:</span> {sender.email}
+                  </p>
+                )}
+                {sender.website && (
+                  <p className="break-all">
+                    <span className="font-medium">Web:</span> {sender.website}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Dynamic TO box */}
+        <section className="rounded-md border border-zinc-800 px-3.5 py-3 flex flex-col justify-between">
+          <div className={`${isLarge ? 'space-y-1.5 text-[13px]' : 'space-y-1 text-[12px]'} leading-snug`}>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-700 border-b border-zinc-400 pb-1.5 mb-2.5">
+              TO:
             </p>
+
             <h3
-              className={`font-bold text-zinc-950 leading-snug break-words ${
-                isLarge ? 'text-2xl' : 'text-lg'
+              className={`font-semibold text-zinc-950 leading-snug break-words ${
+                isLarge ? 'text-[17px]' : 'text-[15.5px]'
               }`}
             >
               {item.title}
             </h3>
+
             {item.subtitle && (
-              <p className={`text-zinc-700 font-medium ${isLarge ? 'text-base' : 'text-xs'}`}>
+              <p className="text-zinc-800 font-medium break-words">
                 Attn: {item.subtitle}
               </p>
             )}
+
+            {item.phone && (
+              <p className={`text-zinc-950 pt-0.5 tabular-nums ${isLarge ? 'text-[13.5px]' : 'text-[12.5px]'}`}>
+                <span className="font-medium">Mobile:</span>{' '}
+                <span className="font-semibold font-mono">{item.phone}</span>
+              </p>
+            )}
+
+            <div className="pt-1">
+              {item.address ? (
+                <p className="whitespace-pre-line text-zinc-900 leading-relaxed break-words">
+                  {item.address}
+                </p>
+              ) : (
+                <p className="text-xs italic text-zinc-400">Address not added</p>
+              )}
+            </div>
           </div>
 
-          {showJobDetails && item.dispatchDate && (
-            <div className="text-right shrink-0">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
-                Dispatch
-              </p>
-              <p className="font-mono text-xs font-semibold text-zinc-900 tabular-nums">
-                {item.dispatchDate}
-              </p>
+          {showJobDetails && (item.dispatchDate || hasJobMeta || item.notes) && (
+            <div className="mt-4 pt-2 border-t border-zinc-300 space-y-1 text-[11px] text-zinc-800">
+              {item.dispatchDate && (
+                <div className="font-mono tabular-nums">
+                  <span className="font-sans text-zinc-700">Dispatch:</span>{' '}
+                  <span className="font-medium text-zinc-950">{item.dispatchDate}</span>
+                </div>
+              )}
+
+              {hasJobMeta && (
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums text-zinc-700">
+                  {item.material && <span className="font-sans">{item.material}</span>}
+                  {item.machine && <span>{item.machine}</span>}
+                  {item.quantity !== null && item.quantity !== undefined && (
+                    <span>{item.quantity} pcs</span>
+                  )}
+                  {item.weight !== null && item.weight !== undefined && (
+                    <span className="font-semibold text-zinc-900">{formatWeight(item.weight)} g</span>
+                  )}
+                </div>
+              )}
+
+              {item.notes && (
+                <p className="text-[10.5px] text-zinc-600 leading-snug break-words">
+                  Job note: {item.notes}
+                </p>
+              )}
             </div>
           )}
-        </div>
-
-        <div className="min-h-[56px]">
-          {item.address ? (
-            <p
-              className={`whitespace-pre-line text-zinc-900 leading-relaxed break-words ${
-                isLarge ? 'text-lg' : 'text-sm'
-              }`}
-            >
-              {item.address}
-            </p>
-          ) : (
-            <p className="text-xs italic text-zinc-400">Address not added</p>
-          )}
-        </div>
-
-        {item.phone && (
-          <p
-            className={`font-mono font-semibold text-zinc-950 tabular-nums pt-0.5 ${
-              isLarge ? 'text-xl' : 'text-sm'
-            }`}
-          >
-            <span className="font-sans text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mr-1.5">
-              Mob:
-            </span>
-            {item.phone}
-          </p>
-        )}
+        </section>
       </div>
 
-      {((showJobDetails && (hasJobMeta || item.notes)) || showSender) && (
-        <div className="border-t border-zinc-300 pt-2.5 space-y-2 text-xs text-zinc-700">
-          {showJobDetails && hasJobMeta && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-zinc-800">
-              {item.jobDate && <span>Date: {item.jobDate}</span>}
-              {item.material && <span className="font-sans">{item.material}</span>}
-              {item.machine && <span>{item.machine}</span>}
-              {item.quantity !== null && item.quantity !== undefined && (
-                <span>{item.quantity} pcs</span>
-              )}
-              {item.weight !== null && item.weight !== undefined && (
-                <span className="font-semibold">{formatWeight(item.weight)} g</span>
-              )}
-            </div>
+      {/* Bottom full-width NOTE box */}
+      {noteLines.length > 0 && (
+        <div className={`rounded-md border border-zinc-700 px-3.5 py-2.5 ${isLarge ? 'mt-4 text-[12px]' : 'mt-3 text-[11px]'} leading-snug text-zinc-900`}>
+          {noteLines.map((line, idx) =>
+            idx === 0 ? (
+              <p key={idx}>
+                <span className="font-bold uppercase tracking-wide mr-1">NOTE:</span>
+                {line}
+              </p>
+            ) : (
+              <p key={idx} className="mt-0.5">
+                {line}
+              </p>
+            )
           )}
+        </div>
+      )}
 
-          {showJobDetails && item.notes && (
-            <p className="text-[11px] text-zinc-600 leading-snug break-words">
-              Note: {item.notes}
-            </p>
-          )}
-
-          {showSender && (
-            <div className="pt-1.5 border-t border-dotted border-zinc-300 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px] text-zinc-700">
-              <span className="font-semibold uppercase tracking-wider text-zinc-500 text-[10px]">
-                From:
-              </span>
-              {sender.name && <span className="font-semibold text-zinc-900">{sender.name}</span>}
-              {sender.phone && <span className="font-mono tabular-nums">{sender.phone}</span>}
-              {sender.address && (
-                <span className="w-full text-zinc-600 whitespace-pre-line">{sender.address}</span>
-              )}
-            </div>
-          )}
+      {/* Brand footer strip */}
+      {sender.brandMark.trim() && (
+        <div className="mt-3 pt-2 border-t border-zinc-800 flex items-center justify-between">
+          <span
+            className={`font-display font-medium tracking-[0.28em] text-zinc-950 uppercase ${
+              isLarge ? 'text-2xl' : 'text-xl'
+            }`}
+          >
+            {sender.brandMark.trim()}
+          </span>
         </div>
       )}
     </article>
@@ -151,18 +213,16 @@ export function AddressPrintModal({
   onClose,
 }: AddressPrintModalProps) {
   const hasAnyJobMeta = labels.some((l) => Boolean(l.jobDate || l.material || l.machine));
-  const [sizeMode, setSizeMode] = useState<LabelSizeMode>(
-    labels.length > 1 ? 'compact' : 'large'
-  );
-  const [showJobDetails, setShowJobDetails] = useState(hasAnyJobMeta);
+  const [sizeMode, setSizeMode] = useState<LabelSizeMode>('standard');
+  const [showJobDetails, setShowJobDetails] = useState(false);
   const [sender, setSender] = useState<SenderInfo>(() => loadSenderInfo());
   const [senderOpen, setSenderOpen] = useState(false);
 
   // Sync default mode when opening with a new set of labels
   useEffect(() => {
     if (!open) return;
-    setSizeMode(labels.length > 1 ? 'compact' : 'large');
-    setShowJobDetails(labels.some((l) => Boolean(l.jobDate || l.material || l.machine)));
+    setSizeMode(labels.length === 1 ? 'large' : 'standard');
+    setShowJobDetails(false);
   }, [open, labels]);
 
   // Mark body while open so @media print isolates only the portal sheet
@@ -186,10 +246,16 @@ export function AddressPrintModal({
 
   if (!open) return null;
 
-  const isGrid = sizeMode === 'compact' && labels.length > 1;
+  const isMultiple = labels.length > 1;
 
   const updateSender = <K extends keyof SenderInfo>(key: K, value: SenderInfo[K]) => {
     const next = { ...sender, [key]: value };
+    setSender(next);
+    saveSenderInfo(next);
+  };
+
+  const resetSenderToDefault = () => {
+    const next = { ...DEFAULT_SENDER };
     setSender(next);
     saveSenderInfo(next);
   };
@@ -210,7 +276,7 @@ export function AddressPrintModal({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="bg-white dark:bg-[#171A21] w-full max-w-3xl max-h-[92vh] flex flex-col border border-zinc-300 dark:border-[#2A303D] shadow-2xl">
+        <div className="bg-white dark:bg-[#171A21] w-full max-w-4xl max-h-[92vh] flex flex-col border border-zinc-300 dark:border-[#2A303D] shadow-2xl">
           {/* Amber-gold ledger header */}
           <div className="px-5 py-3.5 bg-[#FFD966] border-b border-zinc-900/15 flex items-center justify-between gap-4">
             <div>
@@ -218,7 +284,7 @@ export function AddressPrintModal({
                 {heading}
               </h2>
               <p className="text-xs text-zinc-800">
-                {labels.length} {labels.length === 1 ? 'address slip' : 'address slips'} ready to print
+                {labels.length} {labels.length === 1 ? 'shipping label' : 'shipping labels'} ready to print · FROM fixed, TO changes per party
               </p>
             </div>
             <button
@@ -242,7 +308,7 @@ export function AddressPrintModal({
                 >
                   {(
                     [
-                      { id: 'compact', label: 'Compact (2-up)' },
+                      { id: 'standard', label: 'Standard (2/page)' },
                       { id: 'large', label: 'Large' },
                     ] as Array<{ id: LabelSizeMode; label: string }>
                   ).map((opt) => (
@@ -280,7 +346,7 @@ export function AddressPrintModal({
                 onClick={() => setSenderOpen((v) => !v)}
                 className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-200 dark:hover:text-amber-300 underline decoration-dotted underline-offset-4 cursor-pointer"
               >
-                <span>{hasPrintableSender(sender) ? 'Edit From address' : 'Add From address'}</span>
+                <span>Edit FROM &amp; Note</span>
                 {senderOpen ? (
                   <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
@@ -290,68 +356,140 @@ export function AddressPrintModal({
             </div>
 
             {senderOpen && (
-              <div className="pt-2.5 border-t border-zinc-200 dark:border-[#2A303D] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label
-                    htmlFor="sender-name"
-                    className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
-                  >
-                    From name / shop
-                  </label>
-                  <input
-                    id="sender-name"
-                    type="text"
-                    value={sender.name}
-                    onChange={(e) => updateSender('name', e.target.value)}
-                    placeholder="Optional shop or company name"
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
-                  />
+              <div className="pt-2.5 border-t border-zinc-200 dark:border-[#2A303D] space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label
+                      htmlFor="sender-name"
+                      className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                    >
+                      From company / name
+                    </label>
+                    <input
+                      id="sender-name"
+                      type="text"
+                      value={sender.name}
+                      onChange={(e) => updateSender('name', e.target.value)}
+                      placeholder="Company or shop name"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="sender-phone"
+                      className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                    >
+                      Mob number
+                    </label>
+                    <input
+                      id="sender-phone"
+                      type="tel"
+                      value={sender.phone}
+                      onChange={(e) => updateSender('phone', e.target.value)}
+                      placeholder="Phone number"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="sender-email"
+                      className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="sender-email"
+                      type="email"
+                      value={sender.email}
+                      onChange={(e) => updateSender('email', e.target.value)}
+                      placeholder="Optional email"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-2">
+                      <label
+                        htmlFor="sender-website"
+                        className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                      >
+                        Website
+                      </label>
+                      <input
+                        id="sender-website"
+                        type="text"
+                        value={sender.website}
+                        onChange={(e) => updateSender('website', e.target.value)}
+                        placeholder="www.example.com"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="sender-brand"
+                        className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                      >
+                        Footer mark
+                      </label>
+                      <input
+                        id="sender-brand"
+                        type="text"
+                        value={sender.brandMark}
+                        onChange={(e) => updateSender('brandMark', e.target.value)}
+                        placeholder="FDT"
+                        className="w-full px-2.5 py-1.5 text-xs uppercase tracking-wider bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
+                      />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="sender-address"
+                      className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                    >
+                      From address
+                    </label>
+                    <textarea
+                      id="sender-address"
+                      rows={3}
+                      value={sender.address}
+                      onChange={(e) => updateSender('address', e.target.value)}
+                      placeholder="Saved locally and reused on every printed slip"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400 resize-y"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="sender-note"
+                      className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                    >
+                      Bottom NOTE box (one line per sentence)
+                    </label>
+                    <textarea
+                      id="sender-note"
+                      rows={2}
+                      value={sender.note}
+                      onChange={(e) => updateSender('note', e.target.value)}
+                      placeholder="Optional unboxing / delivery instructions"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400 resize-y"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label
-                    htmlFor="sender-phone"
-                    className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={resetSenderToDefault}
+                    className="inline-flex items-center gap-1.5 text-xs text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
                   >
-                    From phone
-                  </label>
-                  <input
-                    id="sender-phone"
-                    type="tel"
-                    value={sender.phone}
-                    onChange={(e) => updateSender('phone', e.target.value)}
-                    placeholder="Optional phone number"
-                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="sender-address"
-                    className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1"
-                  >
-                    From address
-                  </label>
-                  <textarea
-                    id="sender-address"
-                    rows={2}
-                    value={sender.address}
-                    onChange={(e) => updateSender('address', e.target.value)}
-                    placeholder="Saved locally and reused on every printed slip"
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:bg-[#171A21] dark:border-[#343B4A] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-400 resize-y"
-                  />
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Reset to default FROM &amp; Note</span>
+                  </button>
                 </div>
               </div>
             )}
           </div>
 
           {/* Scrollable print preview (kept neutral well + white paper slip for accurate preview) */}
-          <div className="flex-1 overflow-y-auto p-5 bg-zinc-100 dark:bg-[#0F1115]">
-            <div
-              className={
-                isGrid
-                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
-                  : 'max-w-xl mx-auto space-y-4'
-              }
-            >
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-zinc-100 dark:bg-[#0F1115]">
+            <div className={`${sizeMode === 'large' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto space-y-5`}>
               {labels.map((item) => (
                 <LabelCard
                   key={item.id}
@@ -359,7 +497,7 @@ export function AddressPrintModal({
                   sender={sender}
                   showJobDetails={showJobDetails}
                   sizeMode={sizeMode}
-                  isGrid={isGrid}
+                  isMultiple={isMultiple}
                 />
               ))}
             </div>
@@ -389,7 +527,7 @@ export function AddressPrintModal({
       {/* Dedicated print-only portal so only these clean slips print */}
       {createPortal(
         <div className="dispatch-print-portal" aria-hidden="true">
-          <div className={isGrid ? 'dispatch-label-grid' : 'dispatch-label-single-stack'}>
+          <div className={sizeMode === 'large' ? 'dispatch-label-large-stack' : 'dispatch-label-single-stack'}>
             {labels.map((item) => (
               <LabelCard
                 key={`print-${item.id}`}
@@ -397,7 +535,7 @@ export function AddressPrintModal({
                 sender={sender}
                 showJobDetails={showJobDetails}
                 sizeMode={sizeMode}
-                isGrid={isGrid}
+                isMultiple={isMultiple}
               />
             ))}
           </div>

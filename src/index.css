@@ -94,19 +94,29 @@
     color: #000000 !important;
   }
 
-  body.printing-dispatch-labels .dispatch-label-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6mm !important;
-    align-items: stretch !important;
-  }
-
   body.printing-dispatch-labels .dispatch-label-single-stack {
     display: flex !important;
     flex-direction: column !important;
     gap: 8mm !important;
-    max-width: 165mm !important;
+    width: 100% !important;
+    max-width: 186mm !important;
     margin: 0 auto !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-label-large-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10mm !important;
+    width: 100% !important;
+    max-width: 190mm !important;
+    margin: 0 auto !important;
+  }
+
+  body.printing-dispatch-labels .dispatch-label-columns {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4mm !important;
+    align-items: stretch !important;
   }
 
   body.printing-dispatch-labels .dispatch-label-card {
@@ -114,7 +124,7 @@
     page-break-inside: avoid !important;
     background: #ffffff !important;
     color: #000000 !important;
-    border-color: #18181b !important;
+    border-color: #71717a !important;
   }
 }
 

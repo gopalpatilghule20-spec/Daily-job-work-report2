@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildJobAddressLabel,
   buildPartyAddressLabel,
+  DEFAULT_SENDER,
   hasPrintableSender,
 } from './dispatchPrint';
 import { JobWorkRecord, PartyContact } from '../types/job';
@@ -63,7 +64,27 @@ test('buildPartyAddressLabel maps party fields cleanly', () => {
 });
 
 test('hasPrintableSender detects empty vs populated sender info', () => {
-  assert.equal(hasPrintableSender({ name: '   ', phone: '', address: '' }), false);
-  assert.equal(hasPrintableSender({ name: 'My Workshop', phone: '', address: '' }), true);
-  assert.equal(hasPrintableSender({ name: '', phone: '9999900000', address: '' }), true);
+  assert.equal(
+    hasPrintableSender({ name: '   ', phone: '', address: '', email: '', website: '' }),
+    false
+  );
+  assert.equal(
+    hasPrintableSender({ name: 'My Workshop', phone: '', address: '', email: '', website: '' }),
+    true
+  );
+  assert.equal(
+    hasPrintableSender({ name: '', phone: '9999900000', address: '', email: '', website: '' }),
+    true
+  );
+  assert.equal(hasPrintableSender(DEFAULT_SENDER), true);
+});
+
+test('DEFAULT_SENDER contains fixed Four Dots Technology details and FDT mark', () => {
+  assert.equal(DEFAULT_SENDER.name, 'Four Dots Technology');
+  assert.equal(DEFAULT_SENDER.phone, '9586912171');
+  assert.equal(DEFAULT_SENDER.email, '');
+  assert.equal(DEFAULT_SENDER.website, 'www.make3d.in');
+  assert.equal(DEFAULT_SENDER.brandMark, 'FDT');
+  assert.ok(DEFAULT_SENDER.note.includes('damage of 3d printed part'));
+  assert.ok(DEFAULT_SENDER.note.includes('sales person'));
 });
